@@ -31,14 +31,15 @@ def game():
     def gamemenu():
         nonlocal balance
         clear()
-        print("=" * 20)
+        print("=" * 30)
         print("Balance is", balance)
         print("=" * 30)
         print("1. Continue")
         print("2. New game")
-        print("3. Quit")
+        print("3. How to play")
+        print("4. Quit")
         print("=" * 30)
-        choice = input("Enter choice (1-3): ").strip()
+        choice = input("Enter choice (1-4): ").strip()
         if choice == "1":
             clear()
             return "play"
@@ -49,6 +50,9 @@ def game():
             return "play"
         elif choice == "3":
             clear()
+            return "rules"
+        elif choice == "4":
+            clear()
             return "quit"
         else:
             input("Invalid choice (press Enter to try again)")
@@ -56,6 +60,7 @@ def game():
 
     def win():
         nonlocal balance
+        print("-" * 20)
         print("Dealer total was:", dealer_new)
         print("You win!")
         balance = balance + bet
@@ -66,6 +71,7 @@ def game():
 
     def lose():
         nonlocal balance
+        print("-" * 20)
         print("Dealer total was:", dealer_new)
         print("You lose!")
         balance = balance - bet
@@ -81,22 +87,34 @@ def game():
             win()
         else:
             lose()
-
+    
     def hitloop(player_total):
+        hit_count = 1
         while True:
+            clear()
+            hit_count += 1
+            print("You've hit:", hit_count, "times")
             player_card = random.randint(1, 11)
             if player_card == 11:
                 player_card = 1
             player_total += player_card
             print("You drew:", player_card)
             print("Your total is:", player_total)
+            if player_total == 21:
+                print("BlackJack!")
+                win()
+                return None
             if player_total > 21:
                 print("Bust!")
                 lose()
                 return None
-
-            hit_choice = input("Wanna hit again? ").strip().lower()
-            if hit_choice != "yes":
+            if hit_count == 5:
+                print("You pulled 5 cards without busting!")
+                win()
+                return None
+            
+            hit_choice = input("Hit or stand: ").strip().lower()
+            if hit_choice != "hit":
                 return player_total
 
     balance = load_balance()
@@ -111,12 +129,31 @@ def game():
                 time.sleep(3)
                 clear()
                 break
+        menu_choice = gamemenu()
+        if menu_choice == "rules":
+            print("=" * 69)
+            print("This is Blackjack! Also known as 21.")
+            print("The goal is to get as close to 21 as you can without going over.")
+            print("This is my own kinda badly coded version. At any places that say 'Hit or stand' you have to type 'hit' or 'stand'.")
+            print("These are NOT CASE SENSITIVE! So you can do 'Hit' or 'Stand'.")
+            print("I hope you have fun! Thank you for downloading and playing my game!")
+            print("=" * 69)
+            input("Press enter to continue")
+            continue
 
-        if gamemenu() == "quit":
+        if menu_choice == "quit":
             break
 
         print("Current balance is", balance)
-        bet = int(input("Enter betting amount: "))
+        try:
+            bet = int(input("Enter betting amount: "))
+        except ValueError:
+            print("=" * 40)
+            print("Invalid bet! Please enter a whole number.")
+            print("=" * 40)
+            time.sleep(2)
+            continue
+
         if bet > balance:
             print("Not enough money!")
             input("Press enter to continue")
@@ -124,48 +161,65 @@ def game():
         if bet <= 0:
             print("Invalid bet")
             print("-" * 20)
-            time.sleep(3)
+            time.sleep(2)
             continue
 
         dealer_1st = random.randint(1, 11)
         dealer_2nd = random.randint(1, 10)
         dealer = dealer_1st + dealer_2nd
         dealer_new = dealer
+
+        player_1st = random.randint(1, 11)
+        player_2nd = random.randint(1, 10)
+        player = player_1st + player_2nd
         
         if dealer == 21:
             print("Dealer Blackjack!")
             lose()
             continue
-        if dealer < 16:
-            dealer_3rd = random.randint(1, 11)
-            if dealer_3rd == 11:
-                dealer_4th = 1
-                dealer_new = dealer + dealer_4th
-            else:
-                dealer_new = dealer + dealer_3rd
-            if dealer_new == 21:
-                print("Dealer got 21!")
-                lose()
-                continue
 
-        player_1st = random.randint(1, 11)
-        player_2nd = random.randint(1, 10)
-        player = player_1st + player_2nd
         if player == 21:
             print("Blackjack!")
             win()
             continue
             
         print("Your total is:", player)
-        hit_stand = input("Hit or Stand: ").strip().lower()
+        hit_stand = input("Hit or stand: ").strip().lower()
         if hit_stand == "hit":
-            player_card = random.randint(1, 11)
-            player_total = player + player_card
             player_new = hitloop(player)
-            if player_new is not None:
-                winlogic(player_new, dealer_new)
+            if player_new is None:
+                continue
         elif hit_stand == "stand":
-            winlogic(player, dealer_new)
+            player_new = player
+        else:
+            player_new = player
+
+        dealer_cards = 2
+        dealer_done = False
+        while dealer_new < 16 and dealer_cards < 5:
+            dealer_next = random.randint(1, 11)
+            if dealer_next == 11:
+                dealer_next = 1
+            dealer_new += dealer_next
+            dealer_cards += 1
+            if dealer_new == 21:
+                print("Dealer BlackJack!")
+                lose()
+                dealer_done = True
+                break
+            if dealer_new > 21:
+                print("Dealer busted!")
+                win()
+                dealer_done = True
+                break
+            if dealer_cards == 5 and dealer_new <= 21:
+                print("Dealer pulled 5 cards without busting!")
+                lose()
+                dealer_done = True
+                break
+
+        if not dealer_done:
+            winlogic(player_new, dealer_new)
             
 
 if __name__ == "__main__":
